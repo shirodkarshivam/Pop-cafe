@@ -1,7 +1,7 @@
 // Pop Café Menu & Optimal Combo Discount Engine
 // Matches Pop_Cafe_Full_Menu_A4_Updated.pdf
 
-export const MENU_ITEMS = [
+const MENU_ITEMS = [
   // Hot Drinks (150 ml)
   { id: 'classic_cappuccino', name: 'Classic Cappuccino', price: 39, category: 'Hot Drinks', size: '150 ml', tier: '39' },
   { id: 'hot_cafe_mocha', name: 'Hot Café Mocha', price: 49, category: 'Hot Drinks', size: '150 ml', tier: '49' },
@@ -18,7 +18,7 @@ export const MENU_ITEMS = [
   { id: 'double_choco_frappe', name: 'Double Choco Frappé', price: 69, category: 'Frappé Series', size: '300 ml', tier: '69' },
 ];
 
-export const MENU_BY_ID = Object.fromEntries(MENU_ITEMS.map((item) => [item.id, item]));
+const MENU_BY_ID = Object.fromEntries(MENU_ITEMS.map((item) => [item.id, item]));
 
 const TIER_49_IDS = ['hot_cafe_mocha', 'caramel_latte', 'iced_latte'];
 const TIER_59_IDS = ['iced_mocha', 'iced_caramel_macchiato', 'classic_frappe'];
@@ -37,7 +37,7 @@ const TIER_59_IDS = ['iced_mocha', 'iced_caramel_macchiato', 'classic_frappe'];
  * - Frappé Friends (Double Choco): Classic Frappé + Double Choco Frappé -> Save ₹14 (₹128 -> ₹114)
  * - Frappé Party: Classic Frappé + Caramel Frappé + Double Choco Frappé -> Save ₹15 (₹193 -> ₹178)
  */
-export function calculateCartPricing(cartMap) {
+function calculateCartPricing(cartMap) {
   const counts = {};
   let rawSubtotal = 0;
   let totalItems = 0;
@@ -171,3 +171,5 @@ export function calculateCartPricing(cartMap) {
     appliedCombos: Object.values(grouped),
   };
 }
+
+window.PopCafeMenu = { MENU_ITEMS, MENU_BY_ID, calculateCartPricing };

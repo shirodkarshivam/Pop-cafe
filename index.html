@@ -24,11 +24,6 @@
         </div>
       </div>
 
-      <!-- Staff Selector (Shivam / Tulsi) -->
-      <div class="staff-switch" role="group" aria-label="Active Staff">
-        <button type="button" class="staff-btn" data-staff="Shivam">Shivam</button>
-        <button type="button" class="staff-btn" data-staff="Tulsi">Tulsi</button>
-      </div>
     </header>
 
     <!-- Navigation Tabs -->
@@ -67,11 +62,6 @@
     <!-- TAB 2: BILLS LOG -->
     <section id="tab-bills" class="tab-panel">
       <div class="filter-row">
-        <select id="filterStaff" aria-label="Filter by staff">
-          <option value="All">All Staff</option>
-          <option value="Shivam">Shivam</option>
-          <option value="Tulsi">Tulsi</option>
-        </select>
         <select id="filterPayment" aria-label="Filter by payment method">
           <option value="All">All Payments</option>
           <option value="cash">Cash Only</option>
@@ -106,13 +96,6 @@
           <strong id="statDiscountTotal" class="stat-value">₹0</strong>
           <span class="stat-sub">Total saved by customers</span>
         </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <h3>Staff Breakdown</h3>
-        </div>
-        <div id="staffBreakdown" class="breakdown-list"></div>
       </div>
 
       <div class="panel-card">
@@ -216,6 +199,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js"></script>
+  <script defer src="menu.js"></script>
+  <script defer src="app.js"></script>
 </body>
 </html>

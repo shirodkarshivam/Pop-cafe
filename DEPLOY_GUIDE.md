@@ -15,7 +15,7 @@ So **Shivam** and **Tulsi** see every bill live on both phones:
 
 1. Go to **[Firebase Console](https://console.firebase.google.com/)** → **Add Project** (name it `pop-cafe-pos`).
 2. In the left sidebar, click **Build → Firestore Database → Create database**:
-   - Choose **Start in test mode** (for tomorrow's stall) and click **Create**.
+   - Choose **StarPop cafet in test mode** (for tomorrow's stall) and click **Create**.
 3. Click the **⚙️ Project Settings** gear icon → scroll to **Your apps** → click the **`</>` (Web)** icon → register app `Pop Cafe` → copy the `firebaseConfig` object.
    - Make sure the keys and values are valid JSON with double quotes, like:
      ```json

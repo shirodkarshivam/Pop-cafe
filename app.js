@@ -1,14 +1,12 @@
-import { MENU_ITEMS, MENU_BY_ID, calculateCartPricing } from './menu.js';
+const { MENU_ITEMS, MENU_BY_ID, calculateCartPricing } = window.PopCafeMenu;
 
 const STORAGE_KEYS = {
-  STAFF: 'popcafe_staff_v1',
   BILLS: 'popcafe_bills_v1',
   SYNC_CFG: 'popcafe_firebase_cfg_v1',
   STALL_ID: 'popcafe_stall_id_v1',
 };
 
 const state = {
-  staff: localStorage.getItem(STORAGE_KEYS.STAFF) || 'Shivam',
   activeTab: 'pos',
   activeCategory: 'All',
   cart: {}, // { itemId: qty }
@@ -21,7 +19,6 @@ const state = {
 };
 
 // --- DOM Elements ---
-const staffBtns = document.querySelectorAll('.staff-btn');
 const tabBtns = document.querySelectorAll('.tab-btn');
 const tabPanels = document.querySelectorAll('.tab-panel');
 const catBtns = document.querySelectorAll('.cat-btn');
@@ -49,7 +46,6 @@ const orderNoteInput = document.getElementById('orderNoteInput');
 const confirmOrderBtn = document.getElementById('confirmOrderBtn');
 
 const billsList = document.getElementById('billsList');
-const filterStaff = document.getElementById('filterStaff');
 const filterPayment = document.getElementById('filterPayment');
 
 const syncBadge = document.getElementById('syncBadge');
@@ -101,22 +97,6 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
 }
-
-// --- Staff Switch ---
-function renderStaff() {
-  staffBtns.forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.staff === state.staff);
-  });
-}
-
-staffBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.staff = btn.dataset.staff;
-    localStorage.setItem(STORAGE_KEYS.STAFF, state.staff);
-    renderStaff();
-    showToast(`Active staff: ${state.staff}`);
-  });
-});
 
 // --- Tabs ---
 tabBtns.forEach((btn) => {
@@ -376,10 +356,9 @@ confirmOrderBtn.addEventListener('click', async () => {
   const now = new Date();
   const nextNum = state.bills.length + 1;
   const bill = {
-    id: `${now.getTime()}_${state.staff}_${Math.random().toString(36).slice(2, 6)}`,
+    id: `${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`,
     billNumber: nextNum,
     createdAt: now.getTime(),
-    staff: state.staff,
     items: Object.entries(state.cart)
       .filter(([, qty]) => qty > 0)
       .map(([id, qty]) => ({
@@ -440,11 +419,9 @@ function formatTime(ts) {
 }
 
 function renderBills() {
-  const staffFilter = filterStaff.value;
   const payFilter = filterPayment.value;
 
   const filtered = state.bills.filter((b) => {
-    if (staffFilter !== 'All' && b.staff !== staffFilter) return false;
     if (payFilter !== 'All' && b.paymentMode !== payFilter) return false;
     return true;
   });
@@ -470,7 +447,7 @@ function renderBills() {
           <div class="bill-top">
             <div>
               <span class="bill-num">#${displayNum}</span>
-              <span class="bill-meta"> • ${formatTime(b.createdAt)} • <strong>${b.staff}</strong></span>
+              <span class="bill-meta"> • ${formatTime(b.createdAt)}</span>
             </div>
             <strong>₹${b.finalTotal}</strong>
           </div>
@@ -488,7 +465,6 @@ function renderBills() {
     .join('');
 }
 
-filterStaff.addEventListener('change', renderBills);
 filterPayment.addEventListener('change', renderBills);
 
 billsList.addEventListener('click', async (e) => {
@@ -529,7 +505,6 @@ function renderAccounts() {
   let onlineTotal = 0;
   let discountTotal = 0;
 
-  const staffTotals = { Shivam: { bills: 0, sales: 0 }, Tulsi: { bills: 0, sales: 0 } };
   const itemCounts = Object.fromEntries(MENU_ITEMS.map((m) => [m.id, 0]));
 
   for (const b of validBills) {
@@ -537,10 +512,6 @@ function renderAccounts() {
     cashTotal += b.cashAmount;
     onlineTotal += b.onlineAmount;
     discountTotal += b.discount || 0;
-
-    if (!staffTotals[b.staff]) staffTotals[b.staff] = { bills: 0, sales: 0 };
-    staffTotals[b.staff].bills += 1;
-    staffTotals[b.staff].sales += b.finalTotal;
 
     for (const item of b.items) {
       itemCounts[item.id] = (itemCounts[item.id] || 0) + item.qty;
@@ -552,17 +523,6 @@ function renderAccounts() {
   document.getElementById('statCashTotal').textContent = `₹${cashTotal}`;
   document.getElementById('statOnlineTotal').textContent = `₹${onlineTotal}`;
   document.getElementById('statDiscountTotal').textContent = `₹${discountTotal}`;
-
-  document.getElementById('staffBreakdown').innerHTML = Object.entries(staffTotals)
-    .map(
-      ([name, info]) => `
-      <div class="breakdown-row">
-        <span><strong>${name}</strong> (${info.bills} bills)</span>
-        <strong>₹${info.sales}</strong>
-      </div>
-    `
-    )
-    .join('');
 
   document.getElementById('itemBreakdown').innerHTML = MENU_ITEMS.map(
     (m) => `
@@ -579,7 +539,6 @@ function exportCsv() {
   const headers = [
     'BillNumber',
     'Timestamp',
-    'Staff',
     'Items',
     'Subtotal',
     'Discount',
@@ -600,7 +559,6 @@ function exportCsv() {
       return [
         b.billNumber || i + 1,
         new Date(b.createdAt).toISOString(),
-        b.staff,
         `"${itemsStr.replace(/"/g, '""')}"`,
         b.rawSubtotal,
         b.discount,
@@ -758,7 +716,6 @@ function checkUrlSyncParam() {
 
 // --- Init ---
 checkUrlSyncParam();
-renderStaff();
 renderMenu();
 renderStickyCart();
 updateBillsBadge();
