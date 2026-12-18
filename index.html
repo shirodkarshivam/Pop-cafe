@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pop Café — Stall POS & Accounts</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase Compat SDKs for zero-build real-time sync + offline persistence -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">☕</span>
+        <div>
+          <h1>Pop Café</h1>
+          <div id="syncBadge" class="sync-badge local" title="Sync status">
+            <span class="dot"></span>
+            <span id="syncText">Local Mode</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Staff Selector (Shivam / Tulsi) -->
+      <div class="staff-switch" role="group" aria-label="Active Staff">
+        <button type="button" class="staff-btn" data-staff="Shivam">Shivam</button>
+        <button type="button" class="staff-btn" data-staff="Tulsi">Tulsi</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="pos">🛒 Order</button>
+      <button type="button" class="tab-btn" data-tab="bills">🧾 Bills <span id="billsCountBadge" class="pill-count">0</span></button>
+      <button type="button" class="tab-btn" data-tab="accounts">📊 Accounts & Sync</button>
+    </nav>
+
+    <!-- TAB 1: POS ORDER -->
+    <main id="tab-pos" class="tab-panel active">
+      <div class="category-bar">
+        <button type="button" class="cat-btn active" data-cat="All">All Drinks</button>
+        <button type="button" class="cat-btn" data-cat="Hot Drinks">Hot (150ml)</button>
+        <button type="button" class="cat-btn" data-cat="Cold Drinks">Cold (300ml)</button>
+        <button type="button" class="cat-btn" data-cat="Frappé Series">Frappé (300ml)</button>
+        <button type="button" class="cat-btn" data-cat="Offers">🎁 Offers</button>
+      </div>
+
+      <div id="menuGrid" class="menu-grid"></div>
+
+      <div id="offersGuide" class="offers-guide hidden">
+        <h3>Limited Time Combo Offers (Auto-Applied in Cart)</h3>
+        <div class="offer-list">
+          <div class="offer-card"><strong>Hot Duo</strong><span>2 × Classic Cappuccino</span><span class="offer-price">₹68 <em>(Save ₹10)</em></span></div>
+          <div class="offer-card"><strong>Hot & Cold</strong><span>Classic Cappuccino + any ₹49 drink</span><span class="offer-price">₹78 <em>(Save ₹10)</em></span></div>
+          <div class="offer-card"><strong>Double ₹49</strong><span>Any 2 × ₹49 drinks (Mocha / Caramel Latte / Iced Latte)</span><span class="offer-price">₹85 <em>(Save ₹13)</em></span></div>
+          <div class="offer-card"><strong>Double ₹59</strong><span>Any 2 × ₹59 drinks (Iced Mocha / Macchiato / Classic Frappé)</span><span class="offer-price">₹105 <em>(Save ₹13)</em></span></div>
+          <div class="offer-card"><strong>Mix Pair</strong><span>1 × ₹49 drink + 1 × ₹59 drink</span><span class="offer-price">₹95 <em>(Save ₹13)</em></span></div>
+          <div class="offer-card"><strong>Frappé Friends</strong><span>Classic Frappé + Caramel (₹110) or Double Choco (₹114)</span><span class="offer-price">Save ₹14</span></div>
+          <div class="offer-card"><strong>Frappé Party</strong><span>Classic + Caramel + Double Choco Frappé</span><span class="offer-price">₹178 <em>(Save ₹15)</em></span></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: BILLS LOG -->
+    <section id="tab-bills" class="tab-panel">
+      <div class="filter-row">
+        <select id="filterStaff" aria-label="Filter by staff">
+          <option value="All">All Staff</option>
+          <option value="Shivam">Shivam</option>
+          <option value="Tulsi">Tulsi</option>
+        </select>
+        <select id="filterPayment" aria-label="Filter by payment method">
+          <option value="All">All Payments</option>
+          <option value="cash">Cash Only</option>
+          <option value="online">Online / GPay</option>
+          <option value="split">Split (Cash + Online)</option>
+        </select>
+        <button type="button" id="exportCsvBtnTop" class="btn-secondary small">⬇ CSV</button>
+      </div>
+      <div id="billsList" class="bills-list"></div>
+    </section>
+
+    <!-- TAB 3: ACCOUNTS & SYNC -->
+    <section id="tab-accounts" class="tab-panel">
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <span class="stat-label">Net Total Sales</span>
+          <strong id="statTotalSales" class="stat-value">₹0</strong>
+          <span id="statBillCount" class="stat-sub">0 valid bills</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">💵 Cash in Hand</span>
+          <strong id="statCashTotal" class="stat-value">₹0</strong>
+          <span class="stat-sub">Includes cash from splits</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">📱 Online / GPay</span>
+          <strong id="statOnlineTotal" class="stat-value">₹0</strong>
+          <span class="stat-sub">Includes online from splits</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">🎁 Combo Discounts</span>
+          <strong id="statDiscountTotal" class="stat-value">₹0</strong>
+          <span class="stat-sub">Total saved by customers</span>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Staff Breakdown</h3>
+        </div>
+        <div id="staffBreakdown" class="breakdown-list"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>Drinks Sold (Stock Count)</h3>
+          <button type="button" id="exportCsvBtn" class="btn-secondary small">⬇ Export CSV</button>
+        </div>
+        <div id="itemBreakdown" class="breakdown-list"></div>
+      </div>
+
+      <!-- Cloud Sync Setup Card -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <h3>☁️ Real-Time 2-Phone Sync</h3>
+          <span id="syncStatusPill" class="badge">Not Configured</span>
+        </div>
+        <p class="help-text">
+          Paste your Firebase Web Config JSON once to sync all bills in real time between <strong>Shivam</strong> and <strong>Tulsi</strong>'s phones.
+        </p>
+        <label class="field-label" for="stallIdInput">Stall Room ID</label>
+        <input id="stallIdInput" type="text" class="text-input" value="pop-cafe-stall" placeholder="e.g. pop-cafe-stall" />
+
+        <label class="field-label" for="firebaseConfigInput">Firebase Config JSON</label>
+        <textarea id="firebaseConfigInput" class="text-area" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", ...}'></textarea>
+
+        <div class="btn-row">
+          <button type="button" id="saveSyncBtn" class="btn-primary">Connect & Sync</button>
+          <button type="button" id="copyShareLinkBtn" class="btn-secondary">🔗 Copy Phone Link</button>
+        </div>
+        <p id="syncFeedback" class="feedback-msg"></p>
+      </div>
+    </section>
+
+    <!-- Sticky Bottom Cart Bar (POS Tab) -->
+    <div id="stickyCartBar" class="sticky-cart hidden">
+      <div class="sticky-cart-info">
+        <div class="cart-top-line">
+          <span id="stickyItemCount">0 items</span>
+          <span id="stickyDiscountBadge" class="discount-pill hidden">Saved ₹0</span>
+        </div>
+        <strong id="stickyTotal" class="sticky-total">₹0</strong>
+      </div>
+      <button type="button" id="openCheckoutBtn" class="btn-checkout">Checkout →</button>
+    </div>
+  </div>
+
+  <!-- CHECKOUT & PAYMENT MODAL -->
+  <div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Order & Payment</h2>
+        <button type="button" id="closeCheckoutBtn" class="icon-close" aria-label="Close">✕</button>
+      </div>
+
+      <div id="modalCartItems" class="modal-cart-items"></div>
+
+      <div id="modalCombosBox" class="modal-combos hidden"></div>
+
+      <div class="totals-box">
+        <div class="total-row"><span>Subtotal</span><span id="modalSubtotal">₹0</span></div>
+        <div class="total-row discount" id="modalDiscountRow"><span>Combo Discount</span><span id="modalDiscount">-₹0</span></div>
+        <div class="total-row grand"><span>Total Payable</span><span id="modalFinalTotal">₹0</span></div>
+      </div>
+
+      <div class="payment-section">
+        <label class="field-label">Payment Method</label>
+        <div class="pay-mode-grid">
+          <button type="button" class="pay-mode-btn active" data-mode="cash">💵 Cash</button>
+          <button type="button" class="pay-mode-btn" data-mode="online">📱 GPay / Online</button>
+          <button type="button" class="pay-mode-btn" data-mode="split">⚖️ Split</button>
+        </div>
+
+        <div id="splitBox" class="split-box hidden">
+          <div class="split-header">
+            <span>Split Cash + Online</span>
+            <button type="button" id="halfSplitBtn" class="btn-mini">50 / 50 Half</button>
+          </div>
+          <div class="split-inputs">
+            <div>
+              <label for="splitCashInput">Cash (₹)</label>
+              <input id="splitCashInput" type="number" min="0" inputmode="numeric" />
+            </div>
+            <div>
+              <label for="splitOnlineInput">GPay / Online (₹)</label>
+              <input id="splitOnlineInput" type="number" min="0" inputmode="numeric" />
+            </div>
+          </div>
+          <p id="splitError" class="error-text hidden"></p>
+        </div>
+
+        <input id="orderNoteInput" type="text" class="text-input note-input" placeholder="Optional: Customer name / note (e.g. Less sugar)" />
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="clearCartBtn" class="btn-danger-outline">Clear</button>
+        <button type="button" id="confirmOrderBtn" class="btn-primary flex-1">Confirm Bill • ₹0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
